@@ -1561,29 +1561,28 @@ async function loadExamsDropdown() {
 ];
 
 function initTraitsInputs() {
-  const grid = document.getElementById('traitsInputGrid');
-  if (!grid) return;
+      const grid = document.getElementById('traitsInputGrid');
+      if (!grid) return;
 
-  grid.innerHTML = REPORT_TRAITS.map((trait, idx) => `
-    <div class="form-group" style="margin-bottom: 6px;">
-      <label style="font-size: 13px;">${trait}</label>
-      <select id="trait_${idx}" data-trait="${trait}">
-        <option value="">-- Select Grade --</option>
-        <option value="A">A (Excellent)</option>
-        <option value="B">B (Good)</option>
-        <option value="C">C (Fair)</option>
-        <option value="D">D (Needs Improvement)</option>
-      </select>
-    </div>
-  `).join('');
+      grid.innerHTML = REPORT_TRAITS.map((trait, idx) => `
+        <div class="form-group" style="margin-bottom: 6px;">
+          <label style="font-size: 13px;">${trait}</label>
+          <select id="trait_${idx}" data-trait="${trait}">
+            <option value="">-- Select Grade --</option>
+            <option value="A">A (Excellent)</option>
+            <option value="B">B (Good)</option>
+            <option value="C">C (Fair)</option>
+            <option value="D">D (Needs Improvement)</option>
+          </select>
+        </div>
+      `).join('');
 
-  // Show Administrator Remark field only for admin and chief_admin
-  const adminGroup = document.getElementById('adminRemarkGroup');
-  if (adminGroup && (currentUser?.role === 'admin' || currentUser?.role === 'chief_admin')) {
-    adminGroup.style.display = 'block';
-  }
-}
-
+      // Use `user` (defined at top of script) instead of `currentUser`
+      const adminGroup = document.getElementById('adminRemarkGroup');
+      if (adminGroup && (user?.role === 'admin' || user?.role === 'chief_admin')) {
+        adminGroup.style.display = 'block';
+      }
+    }
 // Populate #metaStudentId alongside #studentId when loading student roster
 async function loadMetaStudentsDropdown() {
   const select = document.getElementById('metaStudentId');
@@ -1705,10 +1704,18 @@ function previewAndDownloadStaffPDF() {
 
 
 
+  /*
     async function downloadStudentReportPDF(customStudentId = null) {
   const term = document.getElementById('reportTermSelect')?.value || '1st Term';
   const session = document.getElementById('reportSessionInput')?.value || '2026/2027';
   const targetStudentId = customStudentId || currentUser?.student_id || currentUser?.id;
+      */
+
+      async function downloadStudentReportPDF(customStudentId = null, customTerm = null, customSession = null) {
+      const term = customTerm || document.getElementById('reportTermSelect')?.value || document.getElementById('metaTerm')?.value || '1st Term';
+      const session = customSession || document.getElementById('reportSessionInput')?.value || document.getElementById('metaSession')?.value || '2026/2027';
+      const targetStudentId = customStudentId || user?.student_id || user?.id;
+
 
   try {
     const res = await fetch(
@@ -1926,10 +1933,12 @@ function previewAndDownloadStaffPDF() {
       window.location.href = "login.html";
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-  if (typeof initTraitsInputs === 'function') initTraitsInputs();
-  loadStudentsDropdown();
-});
+   document.addEventListener('DOMContentLoaded', () => {
+      fetchUsers();
+      toggleStudentFields();
+      initTraitsInputs();
+      loadStudentsDropdown();
+    });
   </script>
 </body>
 </html>
