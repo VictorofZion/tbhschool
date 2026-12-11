@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <title>Student Portal - Tetotim Blessed Hope School</title>
   <!-- Browser Tab Favicon -->
 <link rel="icon" type="image/png" href="items/logo.png" />
@@ -75,6 +76,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <button class="nav-btn active" onclick="switchTab('overviewTab', event)">Overview &amp; Results</button>
         <button class="nav-btn" onclick="switchTab('examsTab', event)">Online CBT Exams</button>
         <button class="nav-btn" onclick="switchTab('assignmentsTab', event)">Class Assignments</button>
+        <button class="nav-btn" onclick="switchTab('reportMetaTab', event)">Term Report &amp; PDF</button>
       </nav>
     </div>
     <button class="logout-btn" onclick="logout()">Sign Out</button>
@@ -114,6 +116,25 @@ document.addEventListener("DOMContentLoaded", async () => {
           <tbody id="resultsTableBody"></tbody>
         </table>
       </div>
+
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px;">
+  <select id="reportTermSelect" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
+    <option value="1st Term">1st Term</option>
+    <option value="2nd Term">2nd Term</option>
+    <option value="3rd Term">3rd Term</option>
+  </select>
+  <input type="text" id="reportSessionInput" value="2026/2027" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; width: 120px;" />
+  <button type="button" onclick="downloadStudentReportPDF()" class="btn-submit" style="width: auto; padding: 9px 18px;">
+    Download Official Result (PDF)
+  </button>
+</div>
+
+<!-- Hidden Off-Screen A4 Report Card Container for PDF Rendering -->
+<div style="position: fixed; left: -9999px; top: 0;">
+  <div id="reportCardA4" style="width: 794px; padding: 36px; background: #ffffff; color: #1e293b; font-family: Arial, sans-serif; border: 2px solid #1e3a8a;">
+    <!-- Populated dynamically by downloadStudentReportPDF() -->
+  </div>
+</div>
     </section>
 
     <!-- TAB 2: Online CBT Exams -->
@@ -147,6 +168,86 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>
       <div id="assignmentsWrapper"></div>
     </section>
+
+    <section id="reportMetaTab" class="tab-content">
+  <div class="card">
+    <h3>Term Report Details (Attendance, Dates, Traits &amp; PDF)</h3>
+    <form id="termReportMetaForm" onsubmit="handleSaveTermReportMeta(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Select Student</label>
+          <select id="metaStudentId" onchange="loadExistingTermMeta()" required>
+            <option value="">-- Select Student --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Term</label>
+          <select id="metaTerm" onchange="loadExistingTermMeta()" required>
+            <option value="1st Term">1st Term</option>
+            <option value="2nd Term">2nd Term</option>
+            <option value="3rd Term">3rd Term</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Academic Session</label>
+          <input type="text" id="metaSession" value="2026/2027" onchange="loadExistingTermMeta()" required />
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-top: 12px;">
+        <div class="form-group">
+          <label>No. of Days School Opened</label>
+          <input type="number" id="metaDaysOpened" value="122" min="1" required />
+        </div>
+        <div class="form-group">
+          <label>No. of Days Present</label>
+          <input type="number" id="metaDaysPresent" value="122" min="0" required />
+        </div>
+        <div class="form-group">
+          <label>No. of Days Absent</label>
+          <input type="number" id="metaDaysAbsent" value="0" min="0" required />
+        </div>
+        <div class="form-group">
+          <label>Closing Date</label>
+          <input type="text" id="metaClosingDate" placeholder="e.g. 11th December, 2026." />
+        </div>
+        <div class="form-group">
+          <label>Resumption Date</label>
+          <input type="text" id="metaResumptionDate" placeholder="e.g. 5th January, 2027." />
+        </div>
+      </div>
+
+      <h4 style="margin: 18px 0 8px;">Affective and Psychomotor Traits (Rate A – D)</h4>
+      <div class="form-grid" id="traitsInputGrid">
+        <!-- Populated automatically by JS -->
+      </div>
+
+      <div class="form-group" style="margin-top: 14px;">
+        <label>Teacher’s Remark</label>
+        <input type="text" id="metaTeacherRemark" placeholder="e.g. A very good performance. Keep aiming higher." />
+      </div>
+
+      <div class="form-group" id="adminRemarkGroup" style="display: none;">
+        <label>Administrator’s Remark (Admin / Chief Admin Only)</label>
+        <input type="text" id="metaAdminRemark" placeholder="e.g. Promoted to next class." />
+      </div>
+
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px;">
+        <button type="submit" class="btn-submit" style="width: auto; padding: 10px 20px;">
+          Save Term Report Details
+        </button>
+        <button type="button" onclick="previewAndDownloadStaffPDF()" class="btn-submit" style="width: auto; padding: 10px 20px; background: #0f766e;">
+          Generate &amp; Download Student PDF
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Hidden Off-Screen A4 Report Card Container -->
+  <div style="position: fixed; left: -9999px; top: 0;">
+    <div id="reportCardA4" style="width: 794px; padding: 32px; background: #ffffff;"></div>
+  </div>
+</section>
   </main>
 
   <!-- Progress Loader Modal -->
@@ -433,6 +534,258 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 }
 
+
+
+
+const REPORT_TRAITS = [
+  'Punctuality', 'Emotional Stability', 'Mental Alertness', 'Politeness',
+  'Neatness', 'Willingness to learn', 'Honesty', 'Relationship with others',
+  'Handwriting', 'Verbal Skills', 'Art Work'
+];
+
+function initTraitsInputs() {
+  const grid = document.getElementById('traitsInputGrid');
+  if (!grid) return;
+
+  grid.innerHTML = REPORT_TRAITS.map((trait, idx) => `
+    <div class="form-group" style="margin-bottom: 6px;">
+      <label style="font-size: 13px;">${trait}</label>
+      <select id="trait_${idx}" data-trait="${trait}">
+        <option value="">-- Select Grade --</option>
+        <option value="A">A (Excellent)</option>
+        <option value="B">B (Good)</option>
+        <option value="C">C (Fair)</option>
+        <option value="D">D (Needs Improvement)</option>
+      </select>
+    </div>
+  `).join('');
+
+  // Show Administrator Remark field only for admin and chief_admin
+  const adminGroup = document.getElementById('adminRemarkGroup');
+  if (adminGroup && (currentUser?.role === 'admin' || currentUser?.role === 'chief_admin')) {
+    adminGroup.style.display = 'block';
+  }
+}
+
+// Populate #metaStudentId alongside #studentId when loading student roster
+async function loadMetaStudentsDropdown() {
+  const select = document.getElementById('metaStudentId');
+  if (!select) return;
+
+  try {
+    const res = await fetch('/api/academic/students', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (!res.ok) return;
+
+    select.innerHTML = '<option value="">-- Select Student --</option>';
+    (data.students || []).forEach(s => {
+      const name = s.users?.full_name || s.full_name || 'Unnamed Student';
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = `${name} (${s.reg_number || ''}) - ${s.class_level || ''}`;
+      select.appendChild(opt);
+    });
+  } catch (err) {
+    console.error('Error loading meta students dropdown:', err);
+  }
+}
+
+// Auto-fill existing attendance, dates, traits, and remarks when a student/term is selected
+async function loadExistingTermMeta() {
+  const studentId = document.getElementById('metaStudentId')?.value;
+  const term = document.getElementById('metaTerm')?.value || '1st Term';
+  const session = document.getElementById('metaSession')?.value || '2026/2027';
+  if (!studentId) return;
+
+  try {
+    const res = await fetch(
+      `/api/academic/report-card/${studentId}?term=${encodeURIComponent(term)}&session=${encodeURIComponent(session)}`,
+      { headers: { 'Authorization': `Bearer ${token}` } }
+    );
+    const data = await res.json();
+    if (!res.ok || !data.report) return;
+
+    const { attendance, traits, teacher_remark, admin_remark } = data.report;
+    document.getElementById('metaDaysOpened').value = attendance.days_opened ?? 122;
+    document.getElementById('metaDaysPresent').value = attendance.days_present ?? 122;
+    document.getElementById('metaDaysAbsent').value = attendance.days_absent ?? 0;
+    document.getElementById('metaClosingDate').value = attendance.closing_date || '';
+    document.getElementById('metaResumptionDate').value = attendance.resumption_date || '';
+    document.getElementById('metaTeacherRemark').value = teacher_remark || '';
+    if (document.getElementById('metaAdminRemark')) {
+      document.getElementById('metaAdminRemark').value = admin_remark || '';
+    }
+
+    REPORT_TRAITS.forEach((trait, idx) => {
+      const sel = document.getElementById(`trait_${idx}`);
+      if (sel) sel.value = traits?.[trait] || '';
+    });
+  } catch (err) {
+    console.error('Could not preload existing report metadata:', err);
+  }
+}
+
+async function handleSaveTermReportMeta(e) {
+  e.preventDefault();
+
+  const traits = {};
+  REPORT_TRAITS.forEach((trait, idx) => {
+    const val = document.getElementById(`trait_${idx}`)?.value;
+    if (val) traits[trait] = val;
+  });
+
+  const payload = {
+    student_id: document.getElementById('metaStudentId').value,
+    term: document.getElementById('metaTerm').value,
+    session: document.getElementById('metaSession').value,
+    days_opened: document.getElementById('metaDaysOpened').value,
+    days_present: document.getElementById('metaDaysPresent').value,
+    days_absent: document.getElementById('metaDaysAbsent').value,
+    closing_date: document.getElementById('metaClosingDate').value,
+    resumption_date: document.getElementById('metaResumptionDate').value,
+    teacher_remark: document.getElementById('metaTeacherRemark').value,
+    admin_remark: document.getElementById('metaAdminRemark')?.value,
+    traits
+  };
+
+  try {
+    const res = await fetch('/api/academic/report-card/meta', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to save term report details.');
+
+    alert('Term report details saved! You can now download the updated PDF.');
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+// Trigger PDF download directly from the Teacher/Admin Term Report tab
+function previewAndDownloadStaffPDF() {
+  const studentId = document.getElementById('metaStudentId')?.value;
+  if (!studentId) {
+    alert('Please select a student first.');
+    return;
+  }
+
+  // Sync term & session inputs with downloadStudentReportPDF()
+  const term = document.getElementById('metaTerm').value;
+  const session = document.getElementById('metaSession').value;
+  downloadStudentReportPDF(studentId, term, session);
+}
+
+
+
+
+async function downloadStudentReportPDF(customStudentId = null) {
+  const term = document.getElementById('reportTermSelect')?.value || '1st Term';
+  const session = document.getElementById('reportSessionInput')?.value || '2026/2027';
+  const targetStudentId = customStudentId || currentUser?.student_id || currentUser?.id;
+
+  try {
+    const res = await fetch(
+      `/api/academic/report-card/${targetStudentId}?term=${encodeURIComponent(term)}&session=${encodeURIComponent(session)}`,
+      { headers: { 'Authorization': `Bearer ${token}` } }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to generate report card.');
+
+    const { student, subjects, summary } = data.report;
+    if (!subjects || subjects.length === 0) {
+      alert(`No uploaded scores found for ${term} (${session}).`);
+      return;
+    }
+
+    const rowsHtml = subjects.map((s, idx) => `
+      <tr style="background: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+        <td style="border: 1px solid #cbd5e1; padding: 7px 10px; font-weight: 600;">${s.subject}</td>
+        <td style="border: 1px solid #cbd5e1; padding: 7px; text-align: center;">${s.test1_score}</td>
+        <td style="border: 1px solid #cbd5e1; padding: 7px; text-align: center;">${s.test2_score}</td>
+        <td style="border: 1px solid #cbd5e1; padding: 7px; text-align: center;">${s.exam_score}</td>
+        <td style="border: 1px solid #cbd5e1; padding: 7px; text-align: center; font-weight: 700;">${s.total_score}</td>
+        <td style="border: 1px solid #cbd5e1; padding: 7px; text-align: center; font-weight: 700; color: #1e3a8a;">${s.grade}</td>
+        <td style="border: 1px solid #cbd5e1; padding: 7px 10px;">${s.remark}</td>
+      </tr>
+    `).join('');
+
+    const container = document.getElementById('reportCardA4');
+    container.innerHTML = `
+      <div style="text-align: center; border-bottom: 3px double #1e3a8a; padding-bottom: 14px; margin-bottom: 18px;">
+        <h1 style="margin: 0; font-size: 24px; color: #1e3a8a; letter-spacing: 0.5px;">THE BLESSED HOPE SCHOOLS (TBHS)</h1>
+        <p style="margin: 4px 0; font-size: 13px; color: #475569;">Excellence in Character &amp; Learning • Official Terminal Academic Report</p>
+        <div style="display: inline-block; background: #1e3a8a; color: #fff; padding: 4px 16px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-top: 6px;">
+          ${term.toUpperCase()} — ${session} ACADEMIC SESSION
+        </div>
+      </div>
+
+      <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px;">
+        <tr>
+          <td style="padding: 6px; border: 1px solid #cbd5e1;"><strong>Student Name:</strong> ${student.full_name}</td>
+          <td style="padding: 6px; border: 1px solid #cbd5e1;"><strong>Reg. Number:</strong> ${student.reg_number}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px; border: 1px solid #cbd5e1;"><strong>Class Level:</strong> ${student.class_level}</td>
+          <td style="padding: 6px; border: 1px solid #cbd5e1;"><strong>Subjects Offered:</strong> ${summary.subjects_offered}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px; border: 1px solid #cbd5e1;"><strong>Total Score:</strong> ${summary.total_score} / ${summary.max_obtainable}</td>
+          <td style="padding: 6px; border: 1px solid #cbd5e1;"><strong>Percentage Average:</strong> ${summary.average_percentage}% (${summary.overall_grade})</td>
+        </tr>
+      </table>
+
+      <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 20px;">
+        <thead>
+          <tr style="background: #1e3a8a; color: #ffffff;">
+            <th style="border: 1px solid #1e3a8a; padding: 8px 10px; text-align: left;">Subject</th>
+            <th style="border: 1px solid #1e3a8a; padding: 8px; text-align: center;">1st CA (20)</th>
+            <th style="border: 1px solid #1e3a8a; padding: 8px; text-align: center;">2nd CA (20)</th>
+            <th style="border: 1px solid #1e3a8a; padding: 8px; text-align: center;">Exam (60)</th>
+            <th style="border: 1px solid #1e3a8a; padding: 8px; text-align: center;">Total (100)</th>
+            <th style="border: 1px solid #1e3a8a; padding: 8px; text-align: center;">Grade</th>
+            <th style="border: 1px solid #1e3a8a; padding: 8px 10px; text-align: left;">Remark</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+
+      <div style="border: 1px solid #cbd5e1; padding: 12px; background: #f8fafc; font-size: 12.5px; margin-bottom: 28px;">
+        <p style="margin: 0 0 6px;"><strong>Class Teacher's Remark:</strong> ${summary.teacher_remark}</p>
+        <p style="margin: 0;"><strong>Grading Key:</strong> 75–100: A1 | 70–74: B2 | 65–69: B3 | 60–64: C4 | 55–59: C5 | 50–54: C6 | 45–49: D7 | 40–44: E8 | 0–39: F9</p>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; margin-top: 36px; font-size: 12.5px;">
+        <div style="width: 42%; border-top: 1px solid #334155; padding-top: 6px; text-align: center;">Class Teacher's Signature &amp; Date</div>
+        <div style="width: 42%; border-top: 1px solid #334155; padding-top: 6px; text-align: center;">Principal / Chief Admin Stamp &amp; Date</div>
+      </div>
+    `;
+
+    const safeName = student.full_name.replace(/[^a-zA-Z0-9]/g, '_');
+    await html2pdf()
+      .set({
+        margin: 0.3,
+        filename: `TBHS_Report_Card_${safeName}_${term.replace(/\s+/g, '_')}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+      })
+      .from(container)
+      .save();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+
+
     function downloadFileWithProgress(fileDataUrl, fileName) {
       if (fileDataUrl.startsWith("http")) {
         window.open(fileDataUrl, "_blank");
@@ -446,10 +799,229 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
 
+
+
+    async function downloadStudentReportPDF(customStudentId = null) {
+  const term = document.getElementById('reportTermSelect')?.value || '1st Term';
+  const session = document.getElementById('reportSessionInput')?.value || '2026/2027';
+  const targetStudentId = customStudentId || currentUser?.student_id || currentUser?.id;
+
+  try {
+    const res = await fetch(
+      `/api/academic/report-card/${targetStudentId}?term=${encodeURIComponent(term)}&session=${encodeURIComponent(session)}`,
+      { headers: { 'Authorization': `Bearer ${token}` } }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to load report card.');
+
+    const { student, attendance, subjects, grand_total, traits, teacher_remark, admin_remark } = data.report;
+    if (!subjects || subjects.length === 0) {
+      alert(`No uploaded scores found for ${term} (${session}).`);
+      return;
+    }
+
+    const traitNames = [
+      'Punctuality', 'Emotional Stability', 'Mental Alertness', 'Politeness',
+      'Neatness', 'Willingness to learn', 'Honesty', 'Relationship with others',
+      'Handwriting', 'Verbal Skills', 'Art Work'
+    ];
+
+    const traitsRowsHtml = traitNames.map((t) => {
+      const val = traits[t] || '';
+      return `
+        <tr>
+          <td style="border: 1px solid #000; padding: 2px 6px;">${t}</td>
+          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 24px;">${val === 'A' ? '✓' : ''}</td>
+          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 24px;">${val === 'B' ? '✓' : ''}</td>
+          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 24px;">${val === 'C' ? '✓' : ''}</td>
+          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 24px;">${val === 'D' ? '✓' : ''}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const subjectRowsHtml = subjects.map((s) => `
+      <tr>
+        <td style="border: 1px solid #000; padding: 4px 6px; font-weight: 600;">${s.subject}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center;">${String(s.cat1).padStart(2, '0')}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center;">${String(s.cat2).padStart(2, '0')}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center;">${s.cat_total}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center;">${s.exam}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center; font-weight: 600;">${s.term_total}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center;">${s.cum_bf !== null ? s.cum_bf : ''}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center; font-weight: 700;">${s.cum_score}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center;">${s.class_average}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center; font-weight: 700;">${s.grade}</td>
+        <td style="border: 1px solid #000; padding: 4px; text-align: center;">${s.position}</td>
+        <td style="border: 1px solid #000; padding: 4px 6px;">${s.remark}</td>
+      </tr>
+    `).join('');
+
+    const container = document.getElementById('reportCardA4');
+    container.innerHTML = `
+      <div style="font-family: 'Times New Roman', Times, serif; color: #000; font-size: 11px; line-height: 1.3;">
+        <!-- School Header -->
+        <div style="text-align: center; margin-bottom: 8px;">
+          <div style="font-size: 20px; font-weight: bold; letter-spacing: 0.5px;">TETOTIM BLESSED HOPE SCHOOL</div>
+          <div style="font-size: 12px; font-style: italic;">Crèche, Kindergarten, Nursery, Primary and Secondary</div>
+          <div style="font-size: 11px;">Blk W, Federal Housing Estate Phase II, Off Afao Road, Ado Ekiti</div>
+          <div style="font-size: 11px;">+2348108824762; +2347012729841</div>
+          <div style="font-size: 14px; font-weight: bold; margin-top: 6px; text-decoration: underline;">
+            PUPIL’S CONTINUOUS ASSESSMENT REPORT
+          </div>
+          <div style="font-size: 12px; font-weight: bold; margin-top: 2px;">
+            ${data.report.term}, ${session} SESSION
+          </div>
+        </div>
+
+        <!-- Student Bio & Attendance Grid -->
+        <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; align-items: flex-start;">
+          <div style="flex: 1;">
+            <p style="margin: 3px 0; font-size: 12px;"><strong>Name:</strong> ${student.full_name}</p>
+            <p style="margin: 3px 0; font-size: 12px;">
+              <strong>Class:</strong> ${student.class_level} &nbsp;&nbsp;&nbsp;&nbsp;
+              <strong>Age:</strong> ${student.age || '______'}
+            </p>
+            <p style="margin: 3px 0; font-size: 11px;"><strong>Reg. No:</strong> ${student.reg_number}</p>
+            <p style="margin: 3px 0; font-size: 11px;"><strong>Closing Date:</strong> ${attendance.closing_date || '_________________'}</p>
+            <p style="margin: 3px 0; font-size: 11px;"><strong>Resumption Date:</strong> ${attendance.resumption_date || '_________________'}</p>
+          </div>
+
+          <table style="border-collapse: collapse; font-size: 10.5px; width: 260px;">
+            <tr>
+              <th style="border: 1px solid #000; padding: 3px 6px; text-align: left;">School Attendance</th>
+              <th style="border: 1px solid #000; padding: 3px 6px; text-align: center;">Frequency</th>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #000; padding: 2px 6px;">No of days school opened</td>
+              <td style="border: 1px solid #000; padding: 2px 6px; text-align: center;">${attendance.days_opened}</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #000; padding: 2px 6px;">No of days present</td>
+              <td style="border: 1px solid #000; padding: 2px 6px; text-align: center;">${attendance.days_present}</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #000; padding: 2px 6px;">No of days absent</td>
+              <td style="border: 1px solid #000; padding: 2px 6px; text-align: center;">${attendance.days_absent}</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #000; padding: 2px 6px;">No of pupils in class</td>
+              <td style="border: 1px solid #000; padding: 2px 6px; text-align: center;">${attendance.num_pupils}</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #000; padding: 2px 6px;"><strong>Percentage score</strong></td>
+              <td style="border: 1px solid #000; padding: 2px 6px; text-align: center;"><strong>${attendance.percentage_score}</strong></td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- 12-Column Academic Assessment Table -->
+        <table style="width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 10px;">
+          <thead>
+            <tr style="background: #f1f5f9;">
+              <th style="border: 1px solid #000; padding: 3px;"></th>
+              <th style="border: 1px solid #000; padding: 3px;">A</th>
+              <th style="border: 1px solid #000; padding: 3px;">B</th>
+              <th style="border: 1px solid #000; padding: 3px;">C</th>
+              <th style="border: 1px solid #000; padding: 3px;">D</th>
+              <th style="border: 1px solid #000; padding: 3px;">E</th>
+              <th style="border: 1px solid #000; padding: 3px;">F</th>
+              <th style="border: 1px solid #000; padding: 3px;" rowspan="2">CUM SCORE<br/>(E+F÷2)</th>
+              <th style="border: 1px solid #000; padding: 3px;" rowspan="2">CLASS<br/>AVER.</th>
+              <th style="border: 1px solid #000; padding: 3px;" rowspan="2">GRADE</th>
+              <th style="border: 1px solid #000; padding: 3px;" rowspan="2">POSI-<br/>TION</th>
+              <th style="border: 1px solid #000; padding: 3px;" rowspan="2">TEACHER’S<br/>REMARK</th>
+            </tr>
+            <tr style="background: #f1f5f9;">
+              <th style="border: 1px solid #000; padding: 4px;">SUBJECTS</th>
+              <th style="border: 1px solid #000; padding: 4px;">CAT 1<br/>(20)</th>
+              <th style="border: 1px solid #000; padding: 4px;">CAT 2<br/>(20)</th>
+              <th style="border: 1px solid #000; padding: 4px;">CAT 1+2<br/>(40)</th>
+              <th style="border: 1px solid #000; padding: 4px;">EXAM<br/>(60)</th>
+              <th style="border: 1px solid #000; padding: 4px;">C + D<br/>(100)</th>
+              <th style="border: 1px solid #000; padding: 4px;">CUM B/F</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${subjectRowsHtml}
+            <tr>
+              <td style="border: 1px solid #000; padding: 4px 6px; font-weight: bold;">Total</td>
+              <td style="border: 1px solid #000;"></td>
+              <td style="border: 1px solid #000;"></td>
+              <td style="border: 1px solid #000;"></td>
+              <td style="border: 1px solid #000;"></td>
+              <td style="border: 1px solid #000;"></td>
+              <td style="border: 1px solid #000;"></td>
+              <td style="border: 1px solid #000; padding: 4px; text-align: center; font-weight: bold;">${grand_total}</td>
+              <td style="border: 1px solid #000;"></td>
+              <td style="border: 1px solid #000;"></td>
+              <td style="border: 1px solid #000;"></td>
+              <td style="border: 1px solid #000;"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Bottom Section: Grading Key & Remarks + Affective/Psychomotor Traits -->
+        <div style="display: flex; justify-content: space-between; gap: 14px; align-items: flex-start;">
+          <div style="flex: 1; font-size: 10.5px;">
+            <div style="font-weight: bold; margin-bottom: 3px;">Grades:</div>
+            <table style="border-collapse: collapse; width: 100%; font-size: 10px; margin-bottom: 6px;">
+              <tr><td>A+ - Excellent</td><td>90 - 100</td><td>C - Average</td><td>50 - 59</td></tr>
+              <tr><td>A- - Very Good</td><td>80 - 89</td><td>D - Below Average</td><td>40 - 49</td></tr>
+              <tr><td>B+ - Good</td><td>70 - 79</td><td>E - Weak</td><td>Below 40</td></tr>
+              <tr><td>B- - Fairly Good</td><td>60 - 69</td><td colspan="2"><strong>C.A.T.</strong> – Continuous Assessment Test</td></tr>
+            </table>
+
+            <div style="margin-top: 10px;">
+              <p style="margin: 6px 0;"><strong>Teacher’s Remark:</strong> ${teacher_remark}</p>
+              <p style="margin: 12px 0 6px;"><strong>Signature:</strong> ___________________________</p>
+              <p style="margin: 10px 0 6px;"><strong>Administrator’s Remark:</strong> ${admin_remark || '_________________________________'}</p>
+              <p style="margin: 12px 0 0;"><strong>Signature &amp; Stamp:</strong> _____________________</p>
+            </div>
+          </div>
+
+          <table style="border-collapse: collapse; font-size: 10px; width: 255px;">
+            <thead>
+              <tr style="background: #f1f5f9;">
+                <th style="border: 1px solid #000; padding: 3px 6px; text-align: left;">Affective and Psychomotor Traits</th>
+                <th style="border: 1px solid #000; padding: 3px;">A</th>
+                <th style="border: 1px solid #000; padding: 3px;">B</th>
+                <th style="border: 1px solid #000; padding: 3px;">C</th>
+                <th style="border: 1px solid #000; padding: 3px;">D</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${traitsRowsHtml}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    const safeName = student.full_name.replace(/[^a-zA-Z0-9]/g, '_');
+    await html2pdf()
+      .set({
+        margin: 0.25,
+        filename: `TBHS_Report_${safeName}_${term.replace(/\s+/g, '_')}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+      })
+      .from(container)
+      .save();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+
+
+
     function logout() {
       localStorage.clear();
       window.location.href = "login.html";
     }
   </script>
+
+  
 </body>
 </html>
