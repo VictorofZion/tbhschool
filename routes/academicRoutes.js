@@ -67,5 +67,6 @@ router.get('/student/:studentId', authenticateUser, getResultsByStudent);
 router.post('/upload', authenticateUser, authorizeRoles('teacher'), uploadResult);
 router.put('/result/:resultId', authenticateUser, authorizeRoles('teacher'), updateResultScore);
 router.delete('/result/:resultId', authenticateUser, authorizeRoles('admin'), deleteResultScore);
+router.post('/report-card/meta', authenticateUser, authorizeRoles('teacher'), saveTermReportMeta);
 
 module.exports = router;

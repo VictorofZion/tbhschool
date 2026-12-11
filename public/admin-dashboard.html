@@ -856,10 +856,6 @@
 
 
   
-<!-- Hidden Off-Screen A4 Report Card Container (Zero Top Offset, Exact A4 Printable Width) -->
-  <div id="reportCardWrapper" style="position: absolute; top: 0; left: 0; width: 720px; opacity: 0; pointer-events: none; z-index: -9999; background: #ffffff;">
-    <div id="reportCardA4" style="width: 720px; box-sizing: border-box; padding: 14px 16px; background: #ffffff; color: #000000;"></div>
-  </div>
 
 
   <script>
@@ -1711,20 +1707,10 @@ function previewAndDownloadStaffPDF() {
 
 
 
-  /*
-    async function downloadStudentReportPDF(customStudentId = null) {
-  const term = document.getElementById('reportTermSelect')?.value || '1st Term';
-  const session = document.getElementById('reportSessionInput')?.value || '2026/2027';
-  const targetStudentId = customStudentId || currentUser?.student_id || currentUser?.id;
-      */
-
-      async function downloadStudentReportPDF(customStudentId = null, customTerm = null, customSession = null) {
+ async function downloadStudentReportPDF(customStudentId = null, customTerm = null, customSession = null) {
   const term = customTerm || document.getElementById('reportTermSelect')?.value || document.getElementById('metaTerm')?.value || '1st Term';
   const session = customSession || document.getElementById('reportSessionInput')?.value || document.getElementById('metaSession')?.value || '2026/2027';
   const targetStudentId = customStudentId || (typeof user !== 'undefined' ? (user?.student_id || user?.id) : (currentUser?.student_id || currentUser?.id));
-
-  const wrapper = document.getElementById('reportCardWrapper');
-  const container = document.getElementById('reportCardA4');
 
   try {
     const res = await fetch(
@@ -1739,6 +1725,8 @@ function previewAndDownloadStaffPDF() {
       alert(`No uploaded scores found for ${term} (${session}).`);
       return;
     }
+
+    const logoFullUrl = new URL('items/logo.png', window.location.href).href;
 
     const traitNames = [
       'Punctuality', 'Emotional Stability', 'Mental Alertness', 'Politeness',
@@ -1776,11 +1764,11 @@ function previewAndDownloadStaffPDF() {
       </tr>
     `).join('');
 
-    container.innerHTML = `
-      <div style="font-family: 'Times New Roman', Times, serif; color: #000; font-size: 10.5px; line-height: 1.25; width: 100%; box-sizing: border-box;">
+    const reportHtml = `
+      <div style="width: 730px; margin: 0 auto; padding: 8px; box-sizing: border-box; background: #ffffff; font-family: 'Times New Roman', Times, serif; color: #000; font-size: 10.5px; line-height: 1.25;">
         <!-- School Header with Crest -->
         <div style="display: flex; align-items: center; justify-content: center; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 6px;">
-          <img src="items/logo.png" alt="TBHS Crest" style="width: 52px; height: 52px; object-fit: contain;" onerror="this.style.display='none'" />
+          <img src="${logoFullUrl}" alt="TBHS Crest" style="width: 52px; height: 52px; object-fit: contain;" />
           <div style="text-align: center;">
             <div style="font-size: 18px; font-weight: bold; letter-spacing: 0.4px;">TETOTIM BLESSED HOPE SCHOOL</div>
             <div style="font-size: 11px; font-style: italic;">Crèche, Kindergarten, Nursery, Primary and Secondary</div>
@@ -1839,7 +1827,7 @@ function previewAndDownloadStaffPDF() {
           </table>
         </div>
 
-        <!-- 12-Column Academic Assessment Table (No rowspan so html2canvas renders all headers cleanly) -->
+        <!-- 12-Column Academic Assessment Table -->
         <table style="width: 100%; border-collapse: collapse; font-size: 9.2px; margin-bottom: 8px; table-layout: fixed;">
           <colgroup>
             <col style="width: 21%;" />
@@ -1953,29 +1941,19 @@ function previewAndDownloadStaffPDF() {
       </div>
     `;
 
-    if (wrapper) {
-      wrapper.style.opacity = '1';
-      wrapper.style.zIndex = '99999';
-    }
-
     const safeName = student.full_name.replace(/[^a-zA-Z0-9]/g, '_');
     await html2pdf()
       .set({
         margin: [0.22, 0.22, 0.22, 0.22],
         filename: `TBHS_Report_${safeName}_${term.replace(/\s+/g, '_')}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, x: 0, y: 0, scrollX: 0, scrollY: 0 },
+        html2canvas: { scale: 2, useCORS: true, windowWidth: 780 },
         jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
       })
-      .from(container)
+      .from(reportHtml)
       .save();
   } catch (err) {
     alert(err.message);
-  } finally {
-    if (wrapper) {
-      wrapper.style.opacity = '0';
-      wrapper.style.zIndex = '-9999';
-    }
   }
 }
 
