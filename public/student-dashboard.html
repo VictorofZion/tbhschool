@@ -129,11 +129,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   </button>
 </div>
 
-<!-- Hidden Off-Screen A4 Report Card Container for PDF Rendering -->
-<!-- Hidden Off-Screen A4 Report Card Container (Zero Top Offset, Exact A4 Printable Width) -->
-  <div id="reportCardWrapper" style="position: absolute; top: 0; left: 0; width: 720px; opacity: 0; pointer-events: none; z-index: -9999; background: #ffffff;">
-    <div id="reportCardA4" style="width: 720px; box-sizing: border-box; padding: 14px 16px; background: #ffffff; color: #000000;"></div>
-  </div>
+
     <!-- Populated dynamically by downloadStudentReportPDF() -->
   </div>
 </div>
@@ -260,6 +256,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       <div class="progress-percent-text" id="progressPercent">0%</div>
     </div>
   </div>
+
+
+
+  <!-- Hidden Off-Screen A4 Report Card Container for PDF Rendering -->
+<!-- Hidden Off-Screen A4 Report Card Container (Zero Top Offset, Exact A4 Printable Width) -->
+  <div id="reportCardWrapper" style="position: absolute; top: 0; left: 0; width: 720px; opacity: 0; pointer-events: none; z-index: -9999; background: #ffffff;">
+    <div id="reportCardA4" style="width: 720px; box-sizing: border-box; padding: 14px 16px; background: #ffffff; color: #000000;"></div>
+  </div>
+
 
   <script>
     const API_BASE = "/api";
@@ -720,11 +725,11 @@ async function downloadStudentReportPDF(customStudentId = null, customTerm = nul
       const val = traits[t] || '';
       return `
         <tr>
-          <td style="border: 1px solid #000; padding: 1.5px 5px; font-size: 9.5px;">${t}</td>
-          <td style="border: 1px solid #000; padding: 1.5px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'A' ? '✓' : ''}</td>
-          <td style="border: 1px solid #000; padding: 1.5px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'B' ? '✓' : ''}</td>
-          <td style="border: 1px solid #000; padding: 1.5px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'C' ? '✓' : ''}</td>
-          <td style="border: 1px solid #000; padding: 1.5px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'D' ? '✓' : ''}</td>
+          <td style="border: 1px solid #000; padding: 2px 5px; font-size: 9.5px;">${t}</td>
+          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'A' ? '✓' : ''}</td>
+          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'B' ? '✓' : ''}</td>
+          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'C' ? '✓' : ''}</td>
+          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'D' ? '✓' : ''}</td>
         </tr>
       `;
     }).join('');
@@ -749,8 +754,8 @@ async function downloadStudentReportPDF(customStudentId = null, customTerm = nul
     container.innerHTML = `
       <div style="font-family: 'Times New Roman', Times, serif; color: #000; font-size: 10.5px; line-height: 1.25; width: 100%; box-sizing: border-box;">
         <!-- School Header with Crest -->
-        <div style="display: flex; align-items: center; justify-content: center; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px;">
-          <img src="items/logo.png" alt="TBHS Crest" style="width: 54px; height: 54px; object-fit: contain;" onerror="this.style.display='none'" />
+        <div style="display: flex; align-items: center; justify-content: center; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 6px;">
+          <img src="items/logo.png" alt="TBHS Crest" style="width: 52px; height: 52px; object-fit: contain;" onerror="this.style.display='none'" />
           <div style="text-align: center;">
             <div style="font-size: 18px; font-weight: bold; letter-spacing: 0.4px;">TETOTIM BLESSED HOPE SCHOOL</div>
             <div style="font-size: 11px; font-style: italic;">Crèche, Kindergarten, Nursery, Primary and Secondary</div>
@@ -809,7 +814,7 @@ async function downloadStudentReportPDF(customStudentId = null, customTerm = nul
           </table>
         </div>
 
-        <!-- 12-Column Academic Assessment Table -->
+        <!-- 12-Column Academic Assessment Table (No rowspan so html2canvas renders all headers cleanly) -->
         <table style="width: 100%; border-collapse: collapse; font-size: 9.2px; margin-bottom: 8px; table-layout: fixed;">
           <colgroup>
             <col style="width: 21%;" />
@@ -834,11 +839,11 @@ async function downloadStudentReportPDF(customStudentId = null, customTerm = nul
               <th style="border: 1px solid #000; padding: 2px; text-align: center;">D</th>
               <th style="border: 1px solid #000; padding: 2px; text-align: center;">E</th>
               <th style="border: 1px solid #000; padding: 2px; text-align: center;">F</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle;" rowspan="2">CUM<br/>SCORE<br/>(E+F÷2)</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle;" rowspan="2">CLASS<br/>AVER.</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle;" rowspan="2">GRADE</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle;" rowspan="2">POS.</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle;" rowspan="2">TEACHER’S<br/>REMARK</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">(E+F)÷2</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">AVG</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">GRD</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">POS</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">REMARK</th>
             </tr>
             <tr style="background: #f1f5f9;">
               <th style="border: 1px solid #000; padding: 3px 4px; text-align: left;">SUBJECTS</th>
@@ -848,6 +853,11 @@ async function downloadStudentReportPDF(customStudentId = null, customTerm = nul
               <th style="border: 1px solid #000; padding: 2px; text-align: center;">EXAM<br/>(60)</th>
               <th style="border: 1px solid #000; padding: 2px; text-align: center;">C + D<br/>(100)</th>
               <th style="border: 1px solid #000; padding: 2px; text-align: center;">CUM<br/>B/F</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">CUM<br/>SCORE</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">CLASS<br/>AVER.</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">GRADE</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">POSI-<br/>TION</th>
+              <th style="border: 1px solid #000; padding: 2px; text-align: center;">TEACHER’S<br/>REMARK</th>
             </tr>
           </thead>
           <tbody>
@@ -918,9 +928,6 @@ async function downloadStudentReportPDF(customStudentId = null, customTerm = nul
       </div>
     `;
 
-    // Temporarily reveal at top-left (0,0) with scrollY = 0 so html2canvas captures zero blank top margin
-    const prevScrollY = window.scrollY;
-    window.scrollTo(0, 0);
     if (wrapper) {
       wrapper.style.opacity = '1';
       wrapper.style.zIndex = '99999';
@@ -929,16 +936,14 @@ async function downloadStudentReportPDF(customStudentId = null, customTerm = nul
     const safeName = student.full_name.replace(/[^a-zA-Z0-9]/g, '_');
     await html2pdf()
       .set({
-        margin: [0.25, 0.25, 0.25, 0.25],
+        margin: [0.22, 0.22, 0.22, 0.22],
         filename: `TBHS_Report_${safeName}_${term.replace(/\s+/g, '_')}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 794 },
+        html2canvas: { scale: 2, useCORS: true, x: 0, y: 0, scrollX: 0, scrollY: 0 },
         jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
       })
       .from(container)
       .save();
-
-    window.scrollTo(0, prevScrollY);
   } catch (err) {
     alert(err.message);
   } finally {
@@ -948,8 +953,6 @@ async function downloadStudentReportPDF(customStudentId = null, customTerm = nul
     }
   }
 }
-
-
 
     function downloadFileWithProgress(fileDataUrl, fileName) {
       if (fileDataUrl.startsWith("http")) {
