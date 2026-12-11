@@ -1734,214 +1734,161 @@ function previewAndDownloadStaffPDF() {
       'Handwriting', 'Verbal Skills', 'Art Work'
     ];
 
+    // Set to true to print the school crest beside the heading (the Word template has none)
+    const SHOW_CREST = false;
+
+    // 1st / 2nd / 6th -> superscript ordinals, as in the Word template
+    const fmtPos = (p) => String(p ?? '').replace(
+      /^(\d+)(st|nd|rd|th)$/i,
+      '$1<sup style="font-size:65%;line-height:0;vertical-align:super;">$2</sup>'
+    );
+
     const traitsRowsHtml = traitNames.map((t) => {
       const val = traits[t] || '';
-      return `
-        <tr>
-          <td style="border: 1px solid #000; padding: 2px 5px; font-size: 9.5px;">${t}</td>
-          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'A' ? '✓' : ''}</td>
-          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'B' ? '✓' : ''}</td>
-          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'C' ? '✓' : ''}</td>
-          <td style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px; font-size: 9.5px; font-weight: bold;">${val === 'D' ? '✓' : ''}</td>
-        </tr>
-      `;
+      const tick = (g) => `<td class="c">${val === g ? '&#10003;' : ''}</td>`;
+      return `<tr><td>${t}</td>${tick('A')}${tick('B')}${tick('C')}${tick('D')}</tr>`;
     }).join('');
 
     const subjectRowsHtml = subjects.map((s) => `
       <tr>
-        <td style="border: 1px solid #000; padding: 3px 5px; font-weight: 600; text-align: left; word-wrap: break-word;">${s.subject}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center;">${String(s.cat1).padStart(2, '0')}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center;">${String(s.cat2).padStart(2, '0')}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center;">${s.cat_total}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center;">${s.exam}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center; font-weight: 600;">${s.term_total}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center;">${s.cum_bf !== null ? s.cum_bf : ''}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center; font-weight: 700;">${s.cum_score}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center;">${s.class_average}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center; font-weight: 700;">${s.grade}</td>
-        <td style="border: 1px solid #000; padding: 3px 2px; text-align: center;">${s.position}</td>
-        <td style="border: 1px solid #000; padding: 3px 4px; text-align: left;">${s.remark}</td>
-      </tr>
-    `).join('');
+        <td class="subj">${s.subject}</td>
+        <td class="c">${s.cat1}</td>
+        <td class="c">${s.cat2}</td>
+        <td class="c">${s.cat_total}</td>
+        <td class="c">${s.exam}</td>
+        <td class="c">${s.term_total}</td>
+        <td class="c">${s.cum_bf !== null && s.cum_bf !== undefined ? s.cum_bf : ''}</td>
+        <td class="c">${s.cum_score}</td>
+        <td class="c">${s.class_average}</td>
+        <td class="c">${s.grade}</td>
+        <td class="c">${fmtPos(s.position)}</td>
+        <td class="c">${s.remark}</td>
+      </tr>`).join('');
+
+    const gradeKeyRows = [
+      ['A+', 'Excellent', '90 - 100'], ['A-', 'Very Good', '80 - 89'],
+      ['B+', 'Good', '70 - 79'],       ['B-', 'Fairly Good', '60 - 69'],
+      ['C', 'Average', '50 - 59'],     ['D', 'Below Average', '40 - 49'],
+      ['E', 'Weak', 'Below 40']
+    ].map(r => `<tr><td>${r[0]} -</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 
     const reportHtml = `
-      <div style="width: 730px; margin: 0; padding: 8px; box-sizing: border-box; background: #ffffff; font-family: 'Times New Roman', Times, serif; color: #000; font-size: 10.5px; line-height: 1.25;">
-        <!-- School Header with Crest -->
-        <div style="display: flex; align-items: center; justify-content: center; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 6px;">
-          <img src="${logoFullUrl}" alt="TBHS Crest" style="width: 52px; height: 52px; object-fit: contain;" />
-          <div style="text-align: center;">
-            <div style="font-size: 18px; font-weight: bold; letter-spacing: 0.4px;">TETOTIM BLESSED HOPE SCHOOL</div>
-            <div style="font-size: 11px; font-style: italic;">Crèche, Kindergarten, Nursery, Primary and Secondary</div>
-            <div style="font-size: 10px;">Blk W, Federal Housing Estate Phase II, Off Afao Road, Ado Ekiti</div>
-            <div style="font-size: 10px;">+2348108824762; +2347012729841</div>
-          </div>
-        </div>
+<div id="tbhs-report" style="width:730px;margin:0;padding:0;background:#fff;color:#000;font-family:'Times New Roman',Times,serif;">
+<style>
+  #tbhs-report, #tbhs-report * { box-sizing: border-box; }
+  #tbhs-report table { border-collapse: collapse; table-layout: fixed; }
+  #tbhs-report td, #tbhs-report th {
+    border: 1px solid #000; padding: 1px 4px; font-weight: normal; background: none; color: #000;
+    font-size: 13px; line-height: 17px; height: 19px; vertical-align: middle; text-align: left;
+  }
+  #tbhs-report .hdr { text-align: center; }
+  #tbhs-report .hdr div { margin: 0; padding: 0; }
+  #tbhs-report .main td, #tbhs-report .main th,
+  #tbhs-report .traits td, #tbhs-report .traits th {
+    font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; font-size: 12.5px;
+  }
+  #tbhs-report .main td, #tbhs-report .main th { padding: 1px 3px; }
+  #tbhs-report .main .c, #tbhs-report .main th { text-align: center; }
+  #tbhs-report .main .subj { text-align: left; padding-left: 4px; }
+  #tbhs-report .main thead th { height: auto; line-height: 16px; }
+  #tbhs-report .main thead tr.h1 th { border-bottom: none; }
+  #tbhs-report .main thead tr.h2 th { border-top: none; vertical-align: top; }
+  #tbhs-report .traits td.c { text-align: center; padding: 1px 0; }
+  #tbhs-report .traits th.c { text-align: center; padding: 1px 0; }
+  #tbhs-report .gk td { border: none; padding: 0 2px; height: 20px; font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; font-size: 12.5px; }
+  #tbhs-report .att td, #tbhs-report .att th { font-family: 'Times New Roman', Times, serif; }
+  #tbhs-report .att .c { text-align: center; }
+</style>
 
-        <div style="text-align: center; margin-bottom: 8px;">
-          <div style="font-size: 13px; font-weight: bold; text-decoration: underline;">
-            PUPIL’S CONTINUOUS ASSESSMENT REPORT
-          </div>
-          <div style="font-size: 11px; font-weight: bold; margin-top: 2px;">
-            ${data.report.term}, ${session} SESSION
-          </div>
-        </div>
+<!-- Heading -->
+<div class="hdr" style="display:flex;align-items:center;justify-content:center;gap:12px;">
+  ${SHOW_CREST ? `<img src="${logoFullUrl}" alt="Crest" style="width:52px;height:52px;object-fit:contain;" />` : ''}
+  <div>
+    <div style="font-family:Algerian,'Arial Black',Arial,sans-serif;font-weight:bold;font-size:21px;line-height:26px;letter-spacing:0.3px;">TETOTIM BLESSED HOPE SCHOOL</div>
+    <div style="font-family:'Baskerville Old Face','Times New Roman',serif;font-size:14.5px;line-height:18px;">Crèche, Kindergarten, Nursery, Primary and Secondary</div>
+    <div style="font-size:12.5px;line-height:16px;">Blk W, Federal Housing Estate Phase II, Off Afao Road, Ado Ekiti</div>
+    <div style="font-size:12.5px;line-height:16px;">+2348108824762; +2347012729841</div>
+    <div style="font-family:Algerian,Arial,sans-serif;font-size:13.5px;line-height:18px;">PUPIL’S CONTINUOUS ASSESSMENT REPORT</div>
+    <div style="font-size:14px;line-height:18px;">${data.report.term}, ${session} SESSION</div>
+  </div>
+</div>
 
-        <!-- Student Bio & Attendance Grid -->
-        <div style="display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; align-items: flex-start;">
-          <div style="flex: 1; font-size: 11px;">
-            <p style="margin: 2px 0;"><strong>Name:</strong> ${student.full_name}</p>
-            <p style="margin: 2px 0;">
-              <strong>Class:</strong> ${student.class_level} &nbsp;&nbsp;&nbsp;
-              <strong>Age:</strong> ${student.age || '______'}
-            </p>
-            <p style="margin: 2px 0;"><strong>Reg. No:</strong> ${student.reg_number}</p>
-            <p style="margin: 2px 0;"><strong>Closing Date:</strong> ${attendance.closing_date || '_________________'}</p>
-            <p style="margin: 2px 0;"><strong>Resumption Date:</strong> ${attendance.resumption_date || '_________________'}</p>
-          </div>
+<!-- Name / Class / Age -->
+<div style="font-weight:bold;font-size:14px;line-height:20px;margin:6px 0 0 8px;">Name: ${student.full_name}</div>
+<div style="font-weight:bold;font-size:14px;line-height:20px;margin:0 0 6px 8px;">Class: ${student.class_level} &nbsp;&nbsp; Age: ${student.age || '______'} &nbsp;&nbsp; Reg. No: ${student.reg_number || ''}</div>
 
-          <table style="border-collapse: collapse; font-size: 10px; width: 235px; table-layout: fixed;">
-            <tr style="background: #f1f5f9;">
-              <th style="border: 1px solid #000; padding: 2px 5px; text-align: left; width: 165px;">School Attendance</th>
-              <th style="border: 1px solid #000; padding: 2px 4px; text-align: center; width: 70px;">Frequency</th>
-            </tr>
-            <tr>
-              <td style="border: 1px solid #000; padding: 2px 5px;">No of days school opened</td>
-              <td style="border: 1px solid #000; padding: 2px 4px; text-align: center;">${attendance.days_opened}</td>
-            </tr>
-            <tr>
-              <td style="border: 1px solid #000; padding: 2px 5px;">No of days present</td>
-              <td style="border: 1px solid #000; padding: 2px 4px; text-align: center;">${attendance.days_present}</td>
-            </tr>
-            <tr>
-              <td style="border: 1px solid #000; padding: 2px 5px;">No of days absent</td>
-              <td style="border: 1px solid #000; padding: 2px 4px; text-align: center;">${attendance.days_absent}</td>
-            </tr>
-            <tr>
-              <td style="border: 1px solid #000; padding: 2px 5px;">No of pupils in class</td>
-              <td style="border: 1px solid #000; padding: 2px 4px; text-align: center;">${attendance.num_pupils}</td>
-            </tr>
-            <tr>
-              <td style="border: 1px solid #000; padding: 2px 5px;"><strong>Percentage score</strong></td>
-              <td style="border: 1px solid #000; padding: 2px 4px; text-align: center;"><strong>${attendance.percentage_score}</strong></td>
-            </tr>
-          </table>
-        </div>
+<!-- Attendance (left) + class info (right) -->
+<div style="display:flex;justify-content:space-between;align-items:flex-end;padding:0 4px 0 8px;margin-bottom:5px;">
+  <table class="att" style="width:262px;">
+    <colgroup><col style="width:190px"/><col style="width:72px"/></colgroup>
+    <tr><th style="font-weight:bold;">School Attendance</th><th class="c" style="font-weight:bold;">Frequency</th></tr>
+    <tr><td>No of days school opened</td><td class="c">${attendance.days_opened}</td></tr>
+    <tr><td>No of days present</td><td class="c">${attendance.days_present}</td></tr>
+    <tr><td>No of days absent</td><td class="c">${attendance.days_absent}</td></tr>
+  </table>
+  <table class="att" style="width:312px;">
+    <colgroup><col style="width:140px"/><col style="width:172px"/></colgroup>
+    <tr><td>No of pupils in class</td><td>${attendance.num_pupils}</td></tr>
+    <tr><td>Percentage score</td><td>${attendance.percentage_score}</td></tr>
+    <tr><td>Closing date</td><td>${attendance.closing_date || ''}</td></tr>
+    <tr><td>Resumption date</td><td>${attendance.resumption_date || ''}</td></tr>
+  </table>
+</div>
 
-        <!-- 12-Column Academic Assessment Table -->
-        <table style="width: 100%; border-collapse: collapse; font-size: 9.2px; margin-bottom: 8px; table-layout: fixed;">
-          <colgroup>
-            <col style="width: 21%;" />
-            <col style="width: 6%;" />
-            <col style="width: 6%;" />
-            <col style="width: 6.5%;" />
-            <col style="width: 6.5%;" />
-            <col style="width: 7%;" />
-            <col style="width: 6.5%;" />
-            <col style="width: 8%;" />
-            <col style="width: 7%;" />
-            <col style="width: 6%;" />
-            <col style="width: 6.5%;" />
-            <col style="width: 13%;" />
-          </colgroup>
-          <thead>
-            <tr style="background: #f1f5f9;">
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;"></th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">A</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">B</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">C</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">D</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">E</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">F</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">(E+F)÷2</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">AVG</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">GRD</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">POS</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">REMARK</th>
-            </tr>
-            <tr style="background: #f1f5f9;">
-              <th style="border: 1px solid #000; padding: 3px 4px; text-align: left;">SUBJECTS</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">CAT 1<br/>(20)</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">CAT 2<br/>(20)</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">CAT<br/>1+2</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">EXAM<br/>(60)</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">C + D<br/>(100)</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">CUM<br/>B/F</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">CUM<br/>SCORE</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">CLASS<br/>AVER.</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">GRADE</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">POSI-<br/>TION</th>
-              <th style="border: 1px solid #000; padding: 2px; text-align: center;">TEACHER’S<br/>REMARK</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${subjectRowsHtml}
-            <tr>
-              <td style="border: 1px solid #000; padding: 3px 5px; font-weight: bold;">Total</td>
-              <td style="border: 1px solid #000;"></td>
-              <td style="border: 1px solid #000;"></td>
-              <td style="border: 1px solid #000;"></td>
-              <td style="border: 1px solid #000;"></td>
-              <td style="border: 1px solid #000;"></td>
-              <td style="border: 1px solid #000;"></td>
-              <td style="border: 1px solid #000; padding: 3px 2px; text-align: center; font-weight: bold;">${grand_total}</td>
-              <td style="border: 1px solid #000;"></td>
-              <td style="border: 1px solid #000;"></td>
-              <td style="border: 1px solid #000;"></td>
-              <td style="border: 1px solid #000;"></td>
-            </tr>
-          </tbody>
-        </table>
+<!-- Main assessment table -->
+<table class="main" style="width:730px;">
+  <colgroup>
+    <col style="width:141px"/><col style="width:39px"/><col style="width:39px"/><col style="width:39px"/>
+    <col style="width:44px"/><col style="width:45px"/><col style="width:42px"/><col style="width:53px"/>
+    <col style="width:67px"/><col style="width:51px"/><col style="width:63px"/><col style="width:107px"/>
+  </colgroup>
+  <thead>
+    <tr class="h1">
+      <th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th>
+      <th>CUM</th><th>CLASS</th><th>GRADE</th><th>POSITION</th><th>TEACHER’S</th>
+    </tr>
+    <tr class="h2">
+      <th style="font-family:'Times New Roman',Times,serif;font-size:13px;vertical-align:middle;">SUBJECTS</th>
+      <th>CAT<br/>1<br/>(20)</th><th>CAT<br/>2<br/>(20)</th><th>CAT<br/>1+2</th>
+      <th>EXAM<br/>(60)</th><th>C + D<br/>(100)</th><th>CUM<br/>B/F</th>
+      <th>SCORE<br/>(E+F)÷2</th><th>AVER.</th><th></th><th></th><th>REMARK</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${subjectRowsHtml}
+    <tr>
+      <td class="subj">Total</td><td></td><td></td><td></td><td></td><td></td><td></td>
+      <td class="c">${grand_total}</td><td></td><td></td><td></td><td></td>
+    </tr>
+  </tbody>
+</table>
 
-        <!-- Bottom Section: Grading Key & Remarks + Affective/Psychomotor Traits -->
-        <div style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;">
-          <div style="flex: 1; font-size: 10px;">
-            <div style="font-weight: bold; margin-bottom: 2px;">Grades:</div>
-            <table style="border-collapse: collapse; width: 100%; font-size: 9.5px; margin-bottom: 6px;">
-              <tr>
-                <td style="padding: 1px 4px;">A+ - Excellent</td><td style="padding: 1px 4px;">90 - 100</td>
-                <td style="padding: 1px 4px;">C - Average</td><td style="padding: 1px 4px;">50 - 59</td>
-              </tr>
-              <tr>
-                <td style="padding: 1px 4px;">A- - Very Good</td><td style="padding: 1px 4px;">80 - 89</td>
-                <td style="padding: 1px 4px;">D - Below Average</td><td style="padding: 1px 4px;">40 - 49</td>
-              </tr>
-              <tr>
-                <td style="padding: 1px 4px;">B+ - Good</td><td style="padding: 1px 4px;">70 - 79</td>
-                <td style="padding: 1px 4px;">E - Weak</td><td style="padding: 1px 4px;">Below 40</td>
-              </tr>
-              <tr>
-                <td style="padding: 1px 4px;">B- - Fairly Good</td><td style="padding: 1px 4px;">60 - 69</td>
-                <td style="padding: 1px 4px;" colspan="2"><strong>C.A.T.</strong> – Continuous Assessment Test</td>
-              </tr>
-            </table>
+<!-- Grades key + remarks (left) and traits (right) -->
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:22px;">
+  <div style="width:350px;padding-left:50px;font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif;font-size:12.5px;line-height:20px;">
+    <div>Grades:</div>
+    <table class="gk" style="width:270px;">
+      <colgroup><col style="width:42px"/><col style="width:120px"/><col style="width:108px"/></colgroup>
+      ${gradeKeyRows}
+    </table>
+    <div style="padding-left:2px;">C.A.T. – Continuous Assessment Test</div>
+    <div style="height:20px;"></div>
+    <div style="padding-left:2px;">Teacher’s Remark: ${teacher_remark || ''}</div>
+    <div style="padding-left:2px;">Signature:</div>
+    <div style="height:20px;"></div>
+    <div style="padding-left:2px;">Administrator’s Remark: ${admin_remark || ''}</div>
+    <div style="padding-left:2px;">Signature:</div>
+  </div>
 
-            <div style="margin-top: 8px; font-size: 10.5px;">
-              <p style="margin: 5px 0;"><strong>Teacher’s Remark:</strong> ${teacher_remark}</p>
-              <p style="margin: 12px 0 6px;"><strong>Signature:</strong> ___________________________</p>
-              <p style="margin: 8px 0 6px;"><strong>Administrator’s Remark:</strong> ${admin_remark || '_________________________________'}</p>
-              <p style="margin: 12px 0 0;"><strong>Signature &amp; Stamp:</strong> _____________________</p>
-            </div>
-          </div>
-
-          <table style="border-collapse: collapse; font-size: 9.5px; width: 235px; table-layout: fixed;">
-            <thead>
-              <tr style="background: #f1f5f9;">
-                <th style="border: 1px solid #000; padding: 2px 5px; text-align: left; width: 155px;">Affective &amp; Psychomotor Traits</th>
-                <th style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px;">A</th>
-                <th style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px;">B</th>
-                <th style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px;">C</th>
-                <th style="border: 1px solid #000; padding: 2px; text-align: center; width: 20px;">D</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${traitsRowsHtml}
-            </tbody>
-          </table>
-        </div>
-      </div>
+  <table class="traits" style="width:288px;margin-right:56px;">
+    <colgroup><col style="width:208px"/><col style="width:20px"/><col style="width:20px"/><col style="width:20px"/><col style="width:20px"/></colgroup>
+    <thead><tr><th>Affective and Psychomotor Traits</th><th class="c">A</th><th class="c">B</th><th class="c">C</th><th class="c">D</th></tr></thead>
+    <tbody>${traitsRowsHtml}</tbody>
+  </table>
+</div>
+</div>
     `;
-  
-   
+
 const safeName = student.full_name.replace(/[^a-zA-Z0-9]/g, '_');
 
 // Create a real HTML element for html2pdf
@@ -1981,7 +1928,7 @@ try {
                 logging: false,
                 backgroundColor: '#ffffff',
                 width: 730,
-                windowWidth: 730,
+                windowWidth: 800,
                 x: 0,
                 y: 0,
                 scrollX: 0,
