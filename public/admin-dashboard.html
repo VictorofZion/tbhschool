@@ -1765,7 +1765,7 @@ function previewAndDownloadStaffPDF() {
     `).join('');
 
     const reportHtml = `
-      <div style="width: 730px; margin: 0 auto; padding: 8px; box-sizing: border-box; background: #ffffff; font-family: 'Times New Roman', Times, serif; color: #000; font-size: 10.5px; line-height: 1.25;">
+      <div style="width: 730px; margin: 0; padding: 8px; box-sizing: border-box; background: #ffffff; font-family: 'Times New Roman', Times, serif; color: #000; font-size: 10.5px; line-height: 1.25;">
         <!-- School Header with Crest -->
         <div style="display: flex; align-items: center; justify-content: center; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 6px;">
           <img src="${logoFullUrl}" alt="TBHS Crest" style="width: 52px; height: 52px; object-fit: contain;" />
@@ -1950,79 +1950,50 @@ reportElement.innerHTML = reportHtml;
 
 const reportNode = reportElement.firstElementChild;
 
-// Prepare the element for PDF rendering
+// Prepare the element: NO auto margins, NO fixed wrapper (these shifted it off-canvas)
 reportNode.style.width = '730px';
-reportNode.style.margin = '0 auto';
+reportNode.style.margin = '0';
 reportNode.style.background = '#ffffff';
-reportNode.style.position = 'relative';
 
-// Temporarily attach it to the document
+// Off-screen host that still has real layout (left:-10000px keeps it out of sight)
 const exportWrapper = document.createElement('div');
-
-exportWrapper.style.position = 'fixed';
-exportWrapper.style.top = '0';
-exportWrapper.style.left = '0';
-exportWrapper.style.width = '794px';
-exportWrapper.style.zIndex = '-1';
-exportWrapper.style.background = '#ffffff';
-
+exportWrapper.style.cssText = 'position:absolute;top:0;left:-10000px;width:730px;background:#fff;';
 exportWrapper.appendChild(reportNode);
 document.body.appendChild(exportWrapper);
 
 try {
     // Wait for the school logo to load
     const images = Array.from(reportNode.querySelectorAll('img'));
-
-    await Promise.all(
-        images.map(img => {
-            if (img.complete && img.naturalWidth > 0) {
-                return Promise.resolve();
-            }
-
-            return new Promise(resolve => {
-                img.onload = resolve;
-                img.onerror = resolve;
-            });
-        })
-    );
+    await Promise.all(images.map(img =>
+        (img.complete && img.naturalWidth > 0)
+            ? Promise.resolve()
+            : new Promise(resolve => { img.onload = resolve; img.onerror = resolve; })
+    ));
 
     await html2pdf()
         .set({
             margin: [0.25, 0.25, 0.25, 0.25],
-
             filename: `TBHS_Report_${safeName}_${term.replace(/\s+/g, '_')}.pdf`,
-
-            image: {
-                type: 'jpeg',
-                quality: 0.98
-            },
-
+            image: { type: 'jpeg', quality: 0.98 },
             html2canvas: {
                 scale: 2,
                 useCORS: true,
                 logging: false,
-                windowWidth: 794,
+                backgroundColor: '#ffffff',
+                width: 730,
+                windowWidth: 730,
+                x: 0,
+                y: 0,
                 scrollX: 0,
-                scrollY: 0,
-                backgroundColor: '#ffffff'
+                scrollY: 0
             },
-
-            jsPDF: {
-                unit: 'in',
-                format: 'a4',
-                orientation: 'portrait'
-            },
-
-            pagebreak: {
-                mode: ['css', 'legacy'],
-                avoid: ['tr', 'img']
-            }
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'img'] }
         })
         .from(reportNode)
         .save();
 
 } finally {
-    // Remove the temporary report from the page
     exportWrapper.remove();
 }
   } catch (err) {
