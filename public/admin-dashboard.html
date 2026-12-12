@@ -1868,6 +1868,13 @@ function previewAndDownloadStaffPDF() {
 <style>
   #tbhs-report, #tbhs-report * { box-sizing: border-box; }
   #tbhs-report table { border-collapse: collapse; table-layout: fixed; display: table !important; max-width: none !important; overflow: visible !important; }
+  /* Fixed widths that no page-level (e.g. mobile) stylesheet may override */
+  #tbhs-report table { min-width: 0 !important; }
+  #tbhs-report table.att-l { width: 262px !important; }
+  #tbhs-report table.att-r { width: 312px !important; }
+  #tbhs-report table.main { width: 730px !important; }
+  #tbhs-report table.traits { width: 288px !important; }
+  #tbhs-report table.gk { width: 270px !important; }
   #tbhs-report thead { display: table-header-group !important; }
   #tbhs-report tbody { display: table-row-group !important; }
   #tbhs-report tr { display: table-row !important; }
@@ -1914,14 +1921,14 @@ function previewAndDownloadStaffPDF() {
 
 <!-- Attendance (left) + class info (right) -->
 <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:0 4px 0 8px;margin-bottom:5px;">
-  <table class="att" style="width:262px;">
+  <table class="att att-l" style="width:262px;">
     <colgroup><col style="width:190px"/><col style="width:72px"/></colgroup>
     <tr><th style="font-weight:bold;">School Attendance</th><th class="c" style="font-weight:bold;">Frequency</th></tr>
     <tr><td>No of days school opened</td><td class="c">${attendance.days_opened}</td></tr>
     <tr><td>No of days present</td><td class="c">${attendance.days_present}</td></tr>
     <tr><td>No of days absent</td><td class="c">${attendance.days_absent}</td></tr>
   </table>
-  <table class="att" style="width:312px;">
+  <table class="att att-r" style="width:312px;">
     <colgroup><col style="width:140px"/><col style="width:172px"/></colgroup>
     <tr><td>No of pupils in class</td><td>${attendance.num_pupils}</td></tr>
     <tr><td>Percentage score</td><td>${attendance.percentage_score}</td></tr>
