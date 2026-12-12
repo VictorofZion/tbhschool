@@ -59,6 +59,98 @@ document.addEventListener("DOMContentLoaded", async () => {
     .progress-track { width: 100%; height: 12px; background: #e4dfd5; border-radius: 6px; overflow: hidden; margin: 16px 0 8px 0; }
     .progress-fill { width: 0%; height: 100%; background: var(--accent-coral); transition: width 0.2s ease; }
     .progress-percent-text { font-family: 'Geist-Bold', sans-serif; font-size: 14px; color: var(--primary-navy); }
+
+
+
+    /* Searchable Dropdown Enhancement */
+    .searchable-select-wrapper {
+      position: relative;
+      width: 100%;
+    }
+    .searchable-select-display {
+      width: 100%;
+      padding: 10px 36px 10px 14px;
+      border: 1px solid var(--border-color, #e4dfd5);
+      border-radius: 6px;
+      font-size: 14px;
+      background-color: #ffffff;
+      color: #1c1c1c;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 40px;
+      user-select: none;
+    }
+    .searchable-select-display::after {
+      content: "▾";
+      position: absolute;
+      right: 12px;
+      font-size: 14px;
+      color: #64748b;
+      pointer-events: none;
+    }
+    .searchable-select-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1px solid var(--border-color, #cbd5e1);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(10, 25, 49, 0.15);
+      z-index: 3000;
+      overflow: hidden;
+    }
+    .searchable-select-wrapper.open .searchable-select-dropdown {
+      display: block;
+    }
+    .searchable-select-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-bottom: 1px solid var(--border-color, #e4dfd5);
+      border-radius: 0;
+      font-size: 13.5px;
+      outline: none;
+      background: #f8fafc;
+    }
+    .searchable-select-list {
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+    .searchable-select-group {
+      padding: 6px 12px 3px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--primary-navy, #0a1931);
+      background: #f1ede4;
+      letter-spacing: 0.4px;
+    }
+    .searchable-select-option {
+      padding: 8px 14px;
+      font-size: 13.5px;
+      cursor: pointer;
+      color: #1c1c1c;
+      transition: background 0.15s;
+    }
+    .searchable-select-option:hover,
+    .searchable-select-option.selected {
+      background-color: var(--accent-coral, #e25b38);
+      color: #ffffff;
+    }
+    .searchable-select-empty {
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #64748b;
+      text-align: center;
+    }
+
+
+
   </style>
 </head>
 <body>
@@ -952,6 +1044,154 @@ async function downloadStudentReportPDF(customStudentId = null, customTerm = nul
     }
 
 
+
+    // Automatically upgrade every <select> on the page into a searchable dropdown
+    function enhanceSelectWithSearch(selectEl) {
+      if (!selectEl || selectEl.dataset.searchEnhanced === "true") return;
+      selectEl.dataset.searchEnhanced = "true";
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "searchable-select-wrapper";
+
+      const display = document.createElement("div");
+      display.className = "searchable-select-display";
+      display.tabIndex = 0;
+
+      const dropdown = document.createElement("div");
+      dropdown.className = "searchable-select-dropdown";
+
+      const searchInput = document.createElement("input");
+      searchInput.type = "text";
+      searchInput.className = "searchable-select-input";
+      searchInput.placeholder = "Type to search...";
+
+      const listContainer = document.createElement("div");
+      listContainer.className = "searchable-select-list";
+
+      dropdown.appendChild(searchInput);
+      dropdown.appendChild(listContainer);
+
+      // Keep native <select> visually hidden but functional for form validation & value binding
+      selectEl.style.position = "absolute";
+      selectEl.style.opacity = "0";
+      selectEl.style.pointerEvents = "none";
+      selectEl.style.height = "0";
+      selectEl.style.width = "0";
+
+      selectEl.parentNode.insertBefore(wrapper, selectEl);
+      wrapper.appendChild(selectEl);
+      wrapper.appendChild(display);
+      wrapper.appendChild(dropdown);
+
+      function syncDisplayText() {
+        const selectedOpt = selectEl.options[selectEl.selectedIndex];
+        display.textContent = selectedOpt ? selectedOpt.textContent : "-- Select --";
+      }
+
+      function renderOptions(filterText = "") {
+        const term = filterText.trim().toLowerCase();
+        listContainer.innerHTML = "";
+        let matchCount = 0;
+
+        Array.from(selectEl.children).forEach((child) => {
+          if (child.tagName === "OPTGROUP") {
+            const matchingOpts = Array.from(child.children).filter(
+              (opt) => !term || opt.textContent.toLowerCase().includes(term)
+            );
+            if (matchingOpts.length > 0) {
+              const groupHeader = document.createElement("div");
+              groupHeader.className = "searchable-select-group";
+              groupHeader.textContent = child.label;
+              listContainer.appendChild(groupHeader);
+
+              matchingOpts.forEach((opt) => {
+                appendOptionItem(opt);
+                matchCount++;
+              });
+            }
+          } else if (child.tagName === "OPTION") {
+            if (!term || child.textContent.toLowerCase().includes(term)) {
+              appendOptionItem(child);
+              matchCount++;
+            }
+          }
+        });
+
+        if (matchCount === 0) {
+          const emptyMsg = document.createElement("div");
+          emptyMsg.className = "searchable-select-empty";
+          emptyMsg.textContent = "No matching option found";
+          listContainer.appendChild(emptyMsg);
+        }
+      }
+
+      function appendOptionItem(opt) {
+        const item = document.createElement("div");
+        item.className = "searchable-select-option";
+        if (opt.value === selectEl.value) item.classList.add("selected");
+        item.textContent = opt.textContent;
+
+        item.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectEl.value = opt.value;
+          syncDisplayText();
+          wrapper.classList.remove("open");
+          searchInput.value = "";
+          // Trigger existing onchange handlers (fetchUsers, loadExistingTermMeta, etc.)
+          selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+
+        listContainer.appendChild(item);
+      }
+
+      display.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = wrapper.classList.contains("open");
+        document.querySelectorAll(".searchable-select-wrapper.open").forEach((w) => w.classList.remove("open"));
+        if (!isOpen) {
+          wrapper.classList.add("open");
+          searchInput.value = "";
+          renderOptions("");
+          setTimeout(() => searchInput.focus(), 10);
+        }
+      });
+
+      searchInput.addEventListener("click", (e) => e.stopPropagation());
+      searchInput.addEventListener("input", () => renderOptions(searchInput.value));
+
+      // Watch for dynamic <option> updates (e.g., when API populates student/staff rosters)
+      const observer = new MutationObserver(() => {
+        syncDisplayText();
+        if (wrapper.classList.contains("open")) {
+          renderOptions(searchInput.value);
+        }
+      });
+      observer.observe(selectEl, { childList: true, subtree: true, attributes: true });
+
+      // Watch programmatic `.value = ...` assignments (e.g., openEditModal or form.reset)
+      const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+      Object.defineProperty(selectEl, "value", {
+        get() {
+          return valueDescriptor.get.call(this);
+        },
+        set(val) {
+          valueDescriptor.set.call(this, val);
+          syncDisplayText();
+        }
+      });
+
+      syncDisplayText();
+      renderOptions();
+    }
+
+    function initAllSearchableDropdowns() {
+      document.querySelectorAll("select").forEach((sel) => enhanceSelectWithSearch(sel));
+    }
+
+    // Close open dropdowns when clicking outside
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".searchable-select-wrapper.open").forEach((w) => w.classList.remove("open"));
+    });
 
 
     function logout() {
