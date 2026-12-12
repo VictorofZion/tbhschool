@@ -1776,7 +1776,11 @@ function previewAndDownloadStaffPDF() {
 <div id="tbhs-report" style="width:730px;margin:0;padding:0;background:#fff;color:#000;font-family:'Times New Roman',Times,serif;">
 <style>
   #tbhs-report, #tbhs-report * { box-sizing: border-box; }
-  #tbhs-report table { border-collapse: collapse; table-layout: fixed; }
+  #tbhs-report table { border-collapse: collapse; table-layout: fixed; display: table !important; max-width: none !important; overflow: visible !important; }
+  #tbhs-report thead { display: table-header-group !important; }
+  #tbhs-report tbody { display: table-row-group !important; }
+  #tbhs-report tr { display: table-row !important; }
+  #tbhs-report td, #tbhs-report th { display: table-cell !important; }
   #tbhs-report td, #tbhs-report th {
     border: 1px solid #000; padding: 1px 4px; font-weight: normal; background: none; color: #000;
     font-size: 13px; line-height: 17px; height: 19px; vertical-align: middle; text-align: left;
@@ -1927,10 +1931,6 @@ try {
                 useCORS: true,
                 logging: false,
                 backgroundColor: '#ffffff',
-                width: 730,
-                windowWidth: 730,
-                x: 0,
-                y: 0,
                 scrollX: 0,
                 scrollY: 0
             },
